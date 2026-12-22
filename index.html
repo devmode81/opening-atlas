@@ -13,12 +13,6 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,500;1,6..72,400;1,6..72,500&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* VOICE occasion, hushed: a lamplit study late at night, one board, one map
-   IDEA a fold-out opening atlas laid beside a real walnut board; routes are roads on a survey map
-   PICTURE the board itself in 3D, with vermilion and brass routes arcing to every named continuation
-   COLOUR night walnut #140e0a, ivory paper card #f4ecdc, ink #1c1512, route vermilion #ff5b35, brass #e9c98f
-   TYPE Newsreader italic for place names (openings), Instrument Sans for the working parts
-   LAYOUT laptop: board full bleed, atlas card floating right; phone: board on top, atlas card below */
 :root{color-scheme:dark;--bg:#140e0a;--paper:#f4ecdc;--paper2:#e9dec8;--ink:#1c1512;--soft:#6b5a4c;--route:#ff5b35;--brass:#e9c98f;--rule:#d6c7ad}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
@@ -190,22 +184,25 @@ h3{font-size:13px;font-weight:600;margin:16px 0 6px;color:var(--soft)}
   #post{font-size:15px}
   .deck{bottom:12px;padding:0 14px;justify-content:space-between}
 }
+.sendrow{grid-template-columns:repeat(auto-fit,minmax(84px,1fr))}
+.ttl p{max-width:none}
+@media (max-height:500px) and (min-width:761px){h1{font-size:28px}.ttl{top:14px}.ttl p,.hint{display:none}#compass{width:48px;height:48px}#card{max-height:calc(100% - 24px);top:12px}.deck{bottom:12px}}
 </style>
 </head>
 <body>
 <div id="app">
   <div id="stage">
-    <canvas id="c" tabindex="0" aria-label="3D chessboard. Tap a piece, then a square, or pick a road from the atlas."></canvas>
+    <canvas id="c" tabindex="0" aria-label="3D chessboard. Tap a piece, then a square, or choose a move under Openings."></canvas>
     <div id="labels"></div>
     <div class="ttl">
       <h1>Opening Atlas</h1>
-      <p id="sub">Every chess game starts on a mapped road. Make a move and the atlas lights the named openings ahead.</p>
+      <p id="sub">Named openings on one board</p>
     </div>
     <div id="load">Setting up the board</div>
     <div class="hint">Drag to turn the board. Scroll or pinch to lean in.</div>
     <div id="promo" hidden role="group" aria-label="Choose a piece"><p>Your pawn becomes a</p><div></div></div>
     <div class="deck"><button id="undo" type="button">Undo</button><button id="flip" type="button">Flip board</button></div>
-    <button id="compass" type="button" aria-label="Board compass. The pale end of the needle points to White's side, rank 1. Press to face the board from White's side.">
+    <button id="compass" type="button" aria-label="Compass. Press to straighten the board.">
       <svg viewBox="0 0 76 76" aria-hidden="true">
         <circle cx="38" cy="38" r="22" fill="none" stroke="#d6c7ad" stroke-width="1"/>
         <g id="cmpNeedle"><path d="M38 38 L32 38 L38 57 L44 38 Z" fill="#fffaf0" stroke="#1c1512" stroke-width="1.2" stroke-linejoin="round"/><path d="M38 38 L32 38 L38 19 L44 38 Z" fill="#1c1512" stroke="#1c1512" stroke-width="1.2" stroke-linejoin="round"/><circle cx="38" cy="38" r="2.2" fill="#e9c98f" stroke="#1c1512" stroke-width="1"/></g>
@@ -261,7 +258,7 @@ h3{font-size:13px;font-weight:600;margin:16px 0 6px;color:var(--soft)}
       </section>
         <p class="lead" id="exP">Move either side, one move at a time, and see which named openings you land on.</p>
         <div class="ctl">
-          <button class="btn" id="wander" type="button">Wander</button>
+          <button class="btn" id="wander" type="button">Random move</button>
           <button class="btn" id="reset" type="button">Restart</button>
         </div>
       </div>
@@ -271,15 +268,15 @@ h3{font-size:13px;font-weight:600;margin:16px 0 6px;color:var(--soft)}
         <h2 id="name">The starting position</h2>
         <div id="sug">
           <div class="row">
-            <div><span class="kick">The atlas suggests</span><div id="sugMove">e4</div></div>
-            <button class="btn pri" id="take" type="button">Take this road</button>
+            <div><span class="kick">Suggested move</span><div id="sugMove">e4</div></div>
+            <button class="btn pri" id="take" type="button">Play it</button>
           </div>
           <p id="sugWhy"></p>
         </div>
         <p class="empty" id="later" hidden></p>
-        <h3 id="famousH">Famous roads, one tap</h3>
+        <h3 id="famousH">Famous openings</h3>
         <div class="chips" id="famous"></div>
-        <h3 id="roadsH">Roads from here</h3>
+        <h3 id="roadsH">Named moves from here</h3>
         <ul id="roads"></ul>
         <p class="foot">Names: lichess openings list, CC0</p>
       </div>
@@ -289,7 +286,7 @@ h3{font-size:13px;font-weight:600;margin:16px 0 6px;color:var(--soft)}
           <div><span>Moves played</span><strong id="nMoves">0</strong></div>
           <div><span>Named lines ahead</span><strong id="nAhead">0</strong></div>
         </div>
-        <h3>Your route</h3>
+        <h3>Openings you passed</h3>
         <ol id="route"></ol>
         <button class="btn" id="post" type="button">Postcard of this opening</button>
       </div>
@@ -2071,26 +2068,26 @@ const D=JSON.parse($('atlas-data').textContent);
 const POS=D.P, NAMES=D.names.map(s=>{const i=s.indexOf('|');return {eco:s.slice(0,i),name:s.slice(i+1)}});
 const byHash=new Map(POS.map((p,i)=>[p[0],i]));
 const edges=i=>POS[i][4]?POS[i][4].split(' ').map(t=>{const k=t.lastIndexOf(':');return {san:t.slice(0,k),id:+t.slice(k+1)}}):[];
-const nameOf=i=>{let g=0;while(i>=0&&POS[i][1]<0&&g++<60)i=POS[i][2];return i>=0&&POS[i][1]>=0?NAMES[POS[i][1]]:null};
 const ahead=i=>POS[i][3];
+const passed=()=>{for(let i=log.length-1;i>=0;i--){const k=log[i].id;if(k>=0&&POS[k][1]>=0)return NAMES[POS[k][1]]}return null}; // last named opening in this game
 const fnv=s=>{let x=2166136261;for(let i=0;i<s.length;i++){x^=s.charCodeAt(i);x=Math.imul(x,16777619)}return (x>>>0).toString(36)};
 const epd=f=>f.split(' ').slice(0,4).join(' ');
 const posId=g=>{const v=byHash.get(fnv(epd(g.fen())));return v===undefined?-1:v};
 const uniq=new Set(NAMES.map(n=>n.name)).size;
-const SUB=`${uniq.toLocaleString('en-US')} named chess openings on one board. Make a move and the atlas lights the known roads ahead. It suggests one. You choose.`;$('sub').textContent=SUB;
+const SUB=`${uniq.toLocaleString('en-US')} named openings on one board`;$('sub').textContent=SUB;
 
 const game=new Chess();
 let lastKnown=0, offAt=null, flipped=false, selected=null, log=[]; // log: one entry per move played
 
 /* ---------- three scene ---------- */
 const T=THREE, cv=$('c'), stage=$('stage');
-const R=new T.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'});
+let R;try{R=new T.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'})}catch(e){$('load').textContent='This browser cannot show the 3D board. Try opening the link in Chrome or Safari.';throw e}
 R.setPixelRatio(Math.min(devicePixelRatio,2));
 R.outputEncoding=T.sRGBEncoding;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.05;
-R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;
+R.shadowMap.enabled=true;R.shadowMap.autoUpdate=false;R.shadowMap.needsUpdate=true;R.shadowMap.type=T.PCFSoftShadowMap;
 const S=new T.Scene();S.fog=new T.Fog(0x140e0a,16,34);
 const cam=new T.PerspectiveCamera(36,1,.1,100);
-const mob=matchMedia('(max-width:760px)').matches;
+let mob=matchMedia('(max-width:760px)').matches;
 
 function woodTex(base,dark,w,h,seed,stripes){
   const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');
@@ -2106,9 +2103,12 @@ const table=new T.Mesh(new T.PlaneGeometry(60,60),new T.MeshStandardMaterial({ma
 table.rotation.x=-Math.PI/2;table.position.y=-.36;table.receiveShadow=true;S.add(table);
 // frame with coordinates
 const fr=woodTex('#4a2c1a','#1a0d06',1024,1024,3,220);
-{const x=fr.x,u=1024/9.4;x.font=`italic 500 ${u*.32}px Newsreader, Georgia, serif`;x.fillStyle='#e9c98f';x.textAlign='center';x.textBaseline='middle';
- for(let i=0;i<8;i++){const L='abcdefgh'[i],N=String(8-i),p=(i+1.2)*u;x.fillText(L,p,1024-.35*u);x.fillText(N,.35*u,p);}
- x.strokeStyle='#e9c98f';x.globalAlpha=.5;x.lineWidth=2;x.strokeRect(.68*u,.68*u,8.04*u,8.04*u);fr.t.needsUpdate=true}
+const bare=fr.x.getImageData(0,0,1024,1024);
+function drawFrame(){const x=fr.x,u=1024/9.4;x.putImageData(bare,0,0);x.font=`italic 500 ${u*.32}px Newsreader, Georgia, serif`;x.fillStyle='#e9c98f';x.globalAlpha=1;x.textAlign='center';x.textBaseline='middle';
+ const put=(t,X,Y,turn)=>{x.save();x.translate(X,Y);if(turn)x.rotate(Math.PI);x.fillText(t,0,0);x.restore()};
+ for(let i=0;i<8;i++){const L='abcdefgh'[i],N=String(8-i),p=(i+1.2)*u;put(L,p,1024-.35*u);put(N,.35*u,p);put(L,p,.35*u,true);put(N,1024-.35*u,p,true)}
+ x.strokeStyle='#e9c98f';x.globalAlpha=.5;x.lineWidth=2;x.strokeRect(.68*u,.68*u,8.04*u,8.04*u);x.globalAlpha=1;fr.t.needsUpdate=true}
+drawFrame();try{document.fonts.load('italic 500 35px Newsreader').then(drawFrame,()=>{})}catch(e){}
 const frameMats=[0,0,0,0,0,0].map(()=>new T.MeshStandardMaterial({color:0x3a2214,roughness:.5}));
 frameMats[2]=new T.MeshStandardMaterial({map:fr.t,roughness:.45});
 const frame=new T.Mesh(new T.BoxGeometry(9.4,.34,9.4),frameMats);frame.position.y=-.18;frame.receiveShadow=true;frame.castShadow=true;S.add(frame);
@@ -2128,7 +2128,7 @@ const fill=new T.PointLight(0xff9a5a,.35,20);fill.position.set(-6,2.5,6);S.add(f
 
 /* ---------- pieces ---------- */
 const matW=new T.MeshPhysicalMaterial({color:0xf1e4cb,roughness:.32,clearcoat:.5,clearcoatRoughness:.35});
-const matB=new T.MeshPhysicalMaterial({color:0x1e1713,roughness:.3,clearcoat:.7,clearcoatRoughness:.25});
+const matB=new T.MeshPhysicalMaterial({color:0x08080a,roughness:.3,clearcoat:.75,clearcoatRoughness:.3});
 const lathe=p=>new T.LatheGeometry(p.map(([x,y])=>new T.Vector2(x,y)),40);
 const BASE=[[0,0],[.36,0],[.37,.04],[.35,.08],[.3,.1],[.29,.14],[.24,.17]];
 const PROF={
@@ -2140,7 +2140,8 @@ const PROF={
  n:[...BASE,[.26,.22],[.25,.3],[0,.3]]
 };
 const GEO={};for(const k in PROF)GEO[k]=lathe(PROF[k]);
-const ball=(r)=>new T.SphereGeometry(r,24,16);
+const made={},once=(k,f)=>made[k]||(made[k]=f());
+const ball=r=>once('ball'+r,()=>new T.SphereGeometry(r,24,16)),box=(a,b,c)=>once('box'+[a,b,c],()=>new T.BoxGeometry(a,b,c)),disc=(a,b)=>once('disc'+[a,b],()=>{const g=a?new T.RingGeometry(a,b,40):new T.CircleGeometry(b,32);return g});
 const knightHead=(()=>{const s=new T.Shape();
  s.moveTo(-.2,.0);s.lineTo(-.22,.32);s.quadraticCurveTo(-.2,.56,-.08,.7);s.lineTo(-.06,.8);s.lineTo(.02,.72);
  s.quadraticCurveTo(.14,.66,.25,.48);s.quadraticCurveTo(.3,.4,.27,.35);s.quadraticCurveTo(.22,.31,.14,.36);s.quadraticCurveTo(.06,.39,.02,.34);
@@ -2151,23 +2152,23 @@ function makePiece(type,color){
  add(GEO[type]);
  if(type==='p')add(ball(.15),.6);
  if(type==='b'){const t=add(ball(.045),1.04)}
- if(type==='r'){for(let i=0;i<6;i++){const a=i/6*Math.PI*2,b=add(new T.BoxGeometry(.1,.1,.08),.9);b.position.set(Math.cos(a)*.24,.9,Math.sin(a)*.24);b.rotation.y=-a}}
+ if(type==='r'){for(let i=0;i<6;i++){const a=i/6*Math.PI*2,b=add(box(.1,.1,.08),.9);b.position.set(Math.cos(a)*.24,.9,Math.sin(a)*.24);b.rotation.y=-a}}
  if(type==='q'){for(let i=0;i<8;i++){const a=i/8*Math.PI*2,b=add(ball(.04),1.1);b.position.set(Math.cos(a)*.22,1.1,Math.sin(a)*.22)}add(ball(.06),1.2)}
- if(type==='k'){add(new T.BoxGeometry(.06,.26,.06),1.27);add(new T.BoxGeometry(.18,.06,.06),1.3)}
+ if(type==='k'){add(box(.06,.26,.06),1.27);add(box(.18,.06,.06),1.3)}
  if(type==='n'){const h=add(knightHead,.26);h.rotation.y=color==='w'?.75:.75+Math.PI}
  g.userData={type,color};return g
 }
 let onBoard={},rack=[];
 const rackSpot=(color,i)=>{const side=color==='w'?1:-1;if(mob)return new T.Vector3(side*(3.2-(i%8)*.85),-.36,-side*(5.35+Math.floor(i/8)*.75));return new T.Vector3(side*(5.35+Math.floor(i/8)*.7),-.36,side*(3.2-(i%8)*.85))};
 function clearPieces(){for(const k in onBoard)S.remove(onBoard[k]);rack.forEach(p=>S.remove(p));onBoard={};rack=[]}
-function rebuild(){clearPieces();const b=game.board();
+function rebuild(){clearPieces();R.shadowMap.needsUpdate=true;const b=game.board();
  for(let r=0;r<8;r++)for(let f=0;f<8;f++){const c=b[r][f];if(!c)continue;const sq='abcdefgh'[f]+(8-r),p=makePiece(c.type,c.color);p.position.copy(sqPos(sq));S.add(p);onBoard[sq]=p}
  const cnt={w:0,b:0};for(const mv of log)if(mv.captured){const col=mv.color==='w'?'b':'w',p=makePiece(mv.captured,col);p.scale.setScalar(mob?.7:.8);p.position.copy(rackSpot(col,cnt[col]++));S.add(p);rack.push(p)}}
 
 /* ---------- tweens ---------- */
 const tweens=[];
 function tween(obj,to,dur,lift,done){const from=obj.position.clone();tweens.push({obj,from,to:to.clone(),t0:performance.now(),dur:RM?1:dur,lift,done})}
-function stepTweens(now){for(let i=tweens.length-1;i>=0;i--){const w=tweens[i],k=Math.min(1,(now-w.t0)/w.dur),e=k<.5?2*k*k:1-(-2*k+2)**2/2;
+function stepTweens(now){if(tweens.length)R.shadowMap.needsUpdate=true;for(let i=tweens.length-1;i>=0;i--){const w=tweens[i],k=Math.min(1,(now-w.t0)/w.dur),e=k<.5?2*k*k:1-(-2*k+2)**2/2;
  w.obj.position.lerpVectors(w.from,w.to,e);w.obj.position.y+=Math.sin(Math.PI*e)*w.lift;if(k>=1){tweens.splice(i,1);w.done&&w.done()}}}
 
 /* ---------- routes ---------- */
@@ -2175,10 +2176,12 @@ const arcGroup=new T.Group();S.add(arcGroup);let arcs=[];
 const markGroup=new T.Group();S.add(markGroup);
 const lastGroup=new T.Group();S.add(lastGroup);
 const lastGeo=new T.PlaneGeometry(.96,.96),lastMat=new T.MeshBasicMaterial({color:0xe9a94f,transparent:true,opacity:.5,toneMapped:false,depthWrite:false});
-function showLast(){lastGroup.clear();const l=log[log.length-1];if(!l||mode==='explore')return;for(const s of [l.from,l.to]){const q=new T.Mesh(lastGeo,lastMat);q.rotation.x=-Math.PI/2;q.position.copy(sqPos(s,.006));lastGroup.add(q)}}
+const matSel=new T.MeshBasicMaterial({color:0xfff2d6,transparent:true,opacity:.85,toneMapped:false}),matChk=new T.MeshBasicMaterial({color:0xff3b1f,transparent:true,opacity:.62,toneMapped:false,depthWrite:false});
+function showLast(){lastGroup.clear();const l=log[log.length-1];if(game.in_check()){const c=game.turn(),k=Object.keys(onBoard).find(s=>onBoard[s].userData.type==='k'&&onBoard[s].userData.color===c);if(k){const q=new T.Mesh(lastGeo,matChk);q.rotation.x=-Math.PI/2;q.position.copy(sqPos(k,.008));lastGroup.add(q)}}
+ if(!l||mode==='explore')return;for(const s of [l.from,l.to]){const q=new T.Mesh(lastGeo,lastMat);q.rotation.x=-Math.PI/2;q.position.copy(sqPos(s,.006));lastGroup.add(q)}}
 function clearArcs(){arcGroup.children.slice().forEach(o=>{arcGroup.remove(o);o.geometry.dispose();o.material.dispose()});arcs=[];$('labels').innerHTML=''}
-function roadsHere(){const id=posId(game);if(id<0)return [];const verb=game.moves({verbose:true});
- return edges(id).map(e=>{const v=verb.find(m=>m.san===e.san);if(!v)return null;const n=nameOf(e.id);return {...e,from:v.from,to:v.to,n,count:ahead(e.id)+(POS[e.id][1]>=0?1:0)}}).filter(Boolean).sort((a,b)=>b.count-a.count)}
+function roadsHere(){const id=posId(game);if(id<0)return [];const verb=game.moves({verbose:true}),here=passed();
+ return edges(id).map(e=>{const v=verb.find(m=>m.san===e.san);if(!v)return null;const n=POS[e.id][1]>=0?NAMES[POS[e.id][1]]:here;return {...e,from:v.from,to:v.to,n,count:ahead(e.id)+(POS[e.id][1]>=0?1:0)}}).filter(Boolean).sort((a,b)=>b.count-a.count)}
 function shortName(n,cur,sibs){if(!n)return '';const fam=n.name.split(':')[0],rest=n.name.split(/[:,]\s*/),last=rest[rest.length-1];
  if(cur&&n.name===cur.name)return rest.length>1?last:'main line';
  const shared=sibs&&sibs.filter(x=>x.n&&x.n.name.split(':')[0]===fam).length>1;
@@ -2191,7 +2194,7 @@ function drawArcs(roads){clearArcs();if(!roads.length)return;const max=Math.log(
   const ring=new T.Mesh(new T.RingGeometry(.3,top?.4:.36,40),new T.MeshBasicMaterial({color:top?0xff5b35:0xf0d39e,transparent:true,opacity:top?.9:.45,toneMapped:false,depthWrite:false}));
   ring.rotation.x=-Math.PI/2;ring.position.copy(sqPos(r.to,.012));arcGroup.add(ring);
   arcs.push({r,m,ring,curve,top,full:geo.index.count,t0:performance.now()+i*45})});
- const K=mob?3:5,box=$('labels'),cur=nameOf(posId(game));
+ const K=mob?3:5,box=$('labels'),cur=passed();
  arcs.slice(0,K).forEach(a=>{const b=document.createElement('button');b.type='button';b.className='lab'+(a.top?' sug':'');
   const s=document.createElement('b');s.textContent=a.r.san;const it=document.createElement('i');it.textContent=shortName(a.r.n,cur,roads)||'';b.append(s,it);
   b.addEventListener('click',e=>{e.stopPropagation();userPlay(a.r.san)});box.appendChild(b);a.lab=b})}
@@ -2200,8 +2203,8 @@ function placeLabels(){const W=stage.clientWidth,H=stage.clientHeight,placed=[];
   const w=a.lab.offsetWidth||120,clash=placed.some(q=>Math.abs(q.x-x)<(q.w+w)/2+4&&Math.abs(q.y-y)<28);
   const out=x-w/2<6||x+w/2>W-6||y<40;a.lab.style.left=x+'px';a.lab.style.top=y+'px';a.lab.style.opacity=clash||out?0:1;a.lab.style.pointerEvents=clash||out?'none':'auto';a.lab.tabIndex=clash||out?-1:0;if(!clash&&!out)placed.push({x,y,w})}}
 function showTargets(sq){markGroup.clear();if(!sq)return;const ms=game.moves({square:sq,verbose:true});
- const sel=new T.Mesh(new T.RingGeometry(.4,.47,40),new T.MeshBasicMaterial({color:0xfff2d6,toneMapped:false}));sel.rotation.x=-Math.PI/2;sel.position.copy(sqPos(sq,.013));markGroup.add(sel);
- for(const m of ms){const d=new T.Mesh(new T.CircleGeometry(m.captured?.42:.13,32),new T.MeshBasicMaterial({color:0xfff2d6,transparent:true,opacity:m.captured?.25:.75,toneMapped:false}));d.rotation.x=-Math.PI/2;d.position.copy(sqPos(m.to,.014));markGroup.add(d)}}
+ const sel=new T.Mesh(disc(.4,.47),matSel);sel.rotation.x=-Math.PI/2;sel.position.copy(sqPos(sq,.013));markGroup.add(sel);
+ for(const m of ms){const d=new T.Mesh(m.captured?disc(.36,.46):disc(0,.13),matSel);d.rotation.x=-Math.PI/2;d.position.copy(sqPos(m.to,.014));markGroup.add(d)}}
 
 /* ---------- moves ---------- */
 let busy=false;
@@ -2210,32 +2213,32 @@ function play(san){if(busy||game.game_over())return;const mv=commit(san);if(!mv)
  const capSq=mv.flags.includes('e')?mv.to[0]+mv.from[1]:mv.to;const cap=onBoard[capSq];
  if(cap&&mv.captured){delete onBoard[capSq];const col=cap.userData.color,n=rack.filter(x=>x.userData.color===col).length;rack.push(cap);cap.scale.setScalar(mob?.7:.8);tween(cap,rackSpot(col,n),520,1.2)}
  if(mv.flags.includes('k')||mv.flags.includes('q')){const r=mv.color==='w'?'1':'8',f=mv.flags.includes('k')?['h','f']:['a','d'],rk=onBoard[f[0]+r];delete onBoard[f[0]+r];onBoard[f[1]+r]=rk;tween(rk,sqPos(f[1]+r),420,.6)}
- onBoard[mv.to]=p;tween(p,sqPos(mv.to),420,mv.piece==='n'?.9:.45,()=>{if(mv.promotion){S.remove(p);const q=makePiece(mv.promotion,mv.color);q.position.copy(sqPos(mv.to));S.add(q);onBoard[mv.to]=q}busy=false;landed=true;refresh(mv)})}
+ onBoard[mv.to]=p;tween(p,sqPos(mv.to),420,mv.piece==='n'?.9:.45,()=>{if(mv.promotion){S.remove(p);const q=makePiece(mv.promotion,mv.color);q.position.copy(sqPos(mv.to));S.add(q);onBoard[mv.to]=q}R.shadowMap.needsUpdate=true;busy=false;landed=true;refresh(mv)})}
 function refresh(){const h=log.map(x=>x.san),id=h.length?log[h.length-1].id:0;
  {let k=log.length-1;while(k>=0&&log[k].id<0)k--;lastKnown=k<0?0:log[k].id;offAt=id<0?k+2:null}
- const n=nameOf(id>=0?id:lastKnown),roads=hintsOn()?roadsHere():[];showLast();
- $('kick').textContent=id<0?'Last named road':(h.length?(n?n.eco+' · you are on':'You are on'):'You are at');
- $('name').textContent=h.length===0?'The starting position':(n?n.name:'Uncharted');
+ const n=passed(),roads=hintsOn()?roadsHere():[];showLast();
+ $('kick').textContent=id<0?'Last named opening':(h.length?(n?n.eco+' · you are in':'You are in'):'You are at');
+ $('name').textContent=h.length===0?'The starting position':(n?n.name:'No named opening yet');
  $('line').textContent=h.length?h.map((s,i)=>i%2?s:`${i/2+1}. ${s}`).join(' '):'No moves yet. White to play.';
  $('nMoves').textContent=h.length;$('nAhead').textContent=(id>=0?ahead(id):0).toLocaleString('en-US');
  const sug=$('sug');
- if(game.game_over()&&mode==='explore'){sug.style.display='block';$('sugMove').textContent=game.in_checkmate()?'Checkmate':'Game over';$('sugWhy').textContent=game.in_checkmate()?`${game.turn()==='w'?'Black':'White'} wins. Undo, or restart and take another road.`:'A draw. Undo or restart to keep exploring.';$('take').style.display='none'}
- else if(roads.length){sug.style.display='block';$('take').style.display='';const t=roads[0];$('sugMove').textContent=t.san;
-  $('sugWhy').textContent=`The most mapped road from here: ${t.count.toLocaleString('en-US')} named ${t.count===1?'line':'lines'} lie along it${t.n?(n&&t.n.name===n.name?`, continuing the ${t.n.name}`:`, beginning with the ${t.n.name}`):''}. The choice is yours.`}
+ if(game.game_over()&&mode==='explore'){sug.style.display='block';$('sugMove').textContent=game.in_checkmate()?'Checkmate':'Game over';$('sugWhy').textContent=game.in_checkmate()?`${game.turn()==='w'?'Black':'White'} wins. Undo a move, or restart.`:'A draw. Undo a move, or restart.';$('take').style.display='none'}
+ else if(roads.length){sug.style.display='block';$('take').style.display=mode==='explore'?'none':'';const t=roads[0];$('sugMove').textContent=t.san;
+  $('sugWhy').textContent=`${t.count.toLocaleString('en-US')} named ${t.count===1?'opening goes':'openings go'} this way${t.n&&(!n||t.n.name!==n.name)?`, starting with the ${t.n.name}`:''}. It is the most charted move, not always the strongest.`}
  else sug.style.display='none';
- $('roadsH').textContent=roads.length?`Roads from here (${roads.length})`:'Roads from here';
+ $('roadsH').textContent=roads.length?`Named moves from here (${roads.length})`:'Named moves from here';
  $('roadsH').hidden=!hintsOn()&&!(mode==='explore'&&pane==='explore');const ul=$('roads');ul.innerHTML='';
- if(!roads.length&&hintsOn()&&!game.game_over()){const li=document.createElement('li');li.className='empty';li.textContent=id<0?`You left the map at move ${Math.floor(offAt/2)+1}. No named opening goes this way, so every move from here is your own.`:'This is the end of the named line. The rest is your game.';ul.appendChild(li)}
+ if(!roads.length&&hintsOn()&&!game.game_over()){const li=document.createElement('li');li.className='empty';li.textContent=id<0?`You left the named openings at move ${Math.ceil(offAt/2)}. From here the game is your own.`:'No named opening goes further than this. From here the game is your own.';ul.appendChild(li)}
  const mx=roads[0]?roads[0].count:1;
  roads.slice(0,10).forEach((r,i)=>{const li=document.createElement('li');if(i===0)li.className='top';const b=document.createElement('button');b.type='button';
   const s=document.createElement('span');s.className='san';s.textContent=r.san;const nm=document.createElement('span');nm.className='nm';nm.textContent=shortName(r.n,n,roads)||'Unnamed';
   const ct=document.createElement('span');ct.className='ct';ct.textContent=r.count.toLocaleString('en-US');const bar=document.createElement('span');bar.className='bar';const bi=document.createElement('i');bi.style.width=Math.max(3,r.count/mx*100)+'%';bar.appendChild(bi);
   b.append(s,nm,ct,bar);b.title=r.n?r.n.name:'';b.addEventListener('click',()=>{tuck();userPlay(r.san)});li.appendChild(b);ul.appendChild(li)});
- if(roads.length>10){const li=document.createElement('li');li.className='empty';li.style.fontSize='13px';li.style.paddingTop='6px';li.textContent=`${roads.length-10} quieter roads are drawn on the board.`;ul.appendChild(li)}
+ if(roads.length>10){const li=document.createElement('li');li.className='empty';li.style.fontSize='13px';li.style.paddingTop='6px';li.textContent=`${roads.length-10} less common moves are drawn on the board.`;ul.appendChild(li)}
  // route of named stops
  const ol=$('route');ol.innerHTML='';let prev=null,k=0;
  const addStop=(label,sub,ply)=>{const li=document.createElement('li'),b=document.createElement('button');b.type='button';const pin=document.createElement('span');pin.className='pin';pin.textContent=String.fromCharCode(65+k++%26);
-  const rn=document.createElement('span');rn.className='rn';rn.textContent=label;const sm=document.createElement('small');sm.textContent=sub;rn.appendChild(sm);b.append(pin,rn);b.disabled=mode!=='explore'||pane!=='explore';b.addEventListener('click',()=>{tuck();jump(ply)});li.appendChild(b);ol.appendChild(li)};
+  const rn=document.createElement('span');rn.className='rn';rn.textContent=label;const sm=document.createElement('small');sm.textContent=sub;rn.appendChild(sm);b.append(pin,rn);b.disabled=mode!=='explore'||pane!=='explore';b.addEventListener('click',()=>{tuck();queue=[];jump(ply)});li.appendChild(b);ol.appendChild(li)};
  addStop('Starting position','Move 0',0);
  h.forEach((s,i)=>{const pid=log[i].id;if(pid>=0&&POS[pid][1]>=0){const nn=NAMES[POS[pid][1]];if(nn.name!==prev){prev=nn.name;addStop(nn.name,`${nn.eco} · after ${Math.floor(i/2)+1}${i%2?'...':'.'} ${s}`,i+1)}}});
  $('undo').disabled=!h.length;
@@ -2248,7 +2251,7 @@ $('famous').innerHTML='';FAMOUS.forEach(([n,l],i)=>{const b=document.createEleme
 function playLine(line,i){if(busy)return;tuck();queue=line.split(' ');onChip=i;[...$('famous').children].forEach((c,k)=>c.classList.toggle('on',k===i));jump(0)}
 function jump(ply){if(busy)return;while(log.length>ply)uncommit();selected=null;showTargets(null);rebuild();refresh()}
 $('undo').onclick=()=>{if(busy||$('undo').disabled)return;if(mode==='friend'){$('takeback').onclick();return}queue=[];
- if(mode==='cpu'){stopThinking();note='';if(M.res)M.res='';else do uncommit();while(log.length&&game.turn()!==M.me)}else uncommit();selected=null;showTargets(null);rebuild();refresh()};
+ if(mode==='cpu'){stopThinking();note='';if(M.res)M.res='';else do uncommit();while(log.length&&game.turn()!==M.me);M.t=Date.now()}else uncommit();selected=null;showTargets(null);rebuild();refresh()};
 $('reset').onclick=()=>{if(mode!=='explore'){note='';dropHash();openSetup(mode);return}queue=[];tuck();jump(0)};
 $('take').onclick=()=>{const r=roadsHere();if(r.length){tuck();userPlay(r[0].san)}};
 $('wander').onclick=()=>{if(mode!=='explore'){if(!busy)resign();return}tuck();const r=roadsHere();if(r.length){let tot=r.reduce((a,x)=>a+x.count,0),v=Math.random()*tot;for(const x of r){v-=x.count;if(v<=0)return play(x.san)}}else{const ms=game.moves();if(ms.length)play(ms[Math.floor(Math.random()*ms.length)])}};
@@ -2256,19 +2259,21 @@ $('flip').onclick=()=>{flipped=!flipped;camT.az+=Math.PI};
 
 /* ---------- camera + input ---------- */
 const camT={az:0,pol:.88,rad:12},camC={az:0,pol:.88,rad:12};let lastInput=0;
-let radMin=8,radMax=20,homePol=.82,cmpLast=null;
+let radMin=8,radMax=20,homePol=.82,homeRad=12,cmpLast=null;
 const CMP=[['cmpH',0],['cmp1',90],['cmpA',180],['cmp8',270]];
 function turnCompass(az){const d=az*180/Math.PI;if(cmpLast!==null&&Math.abs(d-cmpLast)<.15)return;cmpLast=d;
  $('cmpNeedle').setAttribute('transform',`rotate(${d.toFixed(2)} 38 38)`);
  for(const [id,b] of CMP){const p=(b+d)*Math.PI/180,el=$(id);el.setAttribute('x',(38+30.5*Math.cos(p)).toFixed(2));el.setAttribute('y',(38+30.5*Math.sin(p)).toFixed(2))}}
-$('compass').onclick=()=>{flipped=false;camT.az=2*Math.PI*Math.round(camT.az/(2*Math.PI));camT.pol=homePol;lastInput=performance.now()};
-$('compass').title="Board compass: the pale end points to White's side. Press to face the board from White's side.";
-function fit(){const W=stage.clientWidth,H=stage.clientHeight;if(!W||!H)return;R.setSize(W,H,false);
+$('compass').onclick=()=>{face(M?M.me:'w');camT.pol=homePol;camT.rad=homeRad;lastInput=performance.now()};
+$('compass').title="Straighten the board";
+function fit(){const W=stage.clientWidth,H=stage.clientHeight;if(!W||!H)return;
+ if(mob!==slim.matches){mob=slim.matches;if(!busy)rebuild()}
+ R.setSize(W,H,false);
  const wide=W>760,cardW=wide?390:0,ttlH=wide?0:document.querySelector('.ttl').offsetHeight+6,a=W/H;
  cam.aspect=a;cam.fov=a<1?38:32;const t=Math.tan(cam.fov*Math.PI/360);
- const pol=a<.8?.5:a<1?.66:.82;camT.pol=camC.pol=pol;homePol=pol;
+ const pol=a<.8?.5:a<1?.66:.82;const tilt=view?camT.pol-homePol:0,zoom=view?camT.rad/homeRad:1;camT.pol=camC.pol=Math.min(1.25,Math.max(.32,pol+tilt));homePol=pol;
  const r=Math.max(a<.8?4.68/(t*a)+4.5*Math.sin(pol):5.35/(t*a*(W-cardW)/W),(.7+4.7*Math.cos(pol))*1.12/(t*(H-ttlH)/H));
- camT.rad=camC.rad=Math.min(42,Math.max(9,r));S.fog.near=camT.rad+3;S.fog.far=camT.rad+24;radMin=camT.rad*.6;radMax=camT.rad*1.5;
+ homeRad=Math.min(42,Math.max(9,r));camT.rad=camC.rad=homeRad*zoom;S.fog.near=homeRad+3;S.fog.far=homeRad+24;radMin=homeRad*.6;radMax=homeRad*1.5;
  view={W,H,y:-ttlH/2+(wide?0:10),x:null};aim();shift.c=shift.t;slide()}
 let view=null;const shift={c:0,t:0};
 function aim(){if(view)shift.t=view.W>760?(sheet?195:110):0}
@@ -2289,9 +2294,9 @@ const ray=new T.Raycaster(),v2=new T.Vector2();
 function pick(e){const b=cv.getBoundingClientRect();v2.set((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1);ray.setFromCamera(v2,cam);
  const objs=[...sqMeshes];for(const k in onBoard)onBoard[k].traverse(o=>{if(o.isMesh){o.userData.sq=k;objs.push(o)}});
  const hit=ray.intersectObjects(objs,false)[0];return hit?hit.object.userData.sq:null}
-function tap(e){if(sheet&&slim.matches){tuck();return}if(busy)return;askPromo(null);const sq=pick(e);if(!sq||!mayMove()){selected=null;showTargets(null);return}
+function tap(e){if(sheet&&slim.matches){tuck();return}if(busy||queue.length)return;askPromo(null);const sq=pick(e);if(!sq||!mayMove()){selected=null;showTargets(null);return}
  if(selected){const ms=game.moves({square:selected,verbose:true}).filter(x=>x.to===sq);if(ms.length>1){askPromo(ms);return}if(ms.length){userPlay(ms[0].san);return}}
- const pc=game.get(sq);if(pc&&pc.color===game.turn()){selected=sq;showTargets(sq);return}
+ const pc=game.get(sq);if(pc&&pc.color===game.turn()){selected=selected===sq?null:sq;showTargets(selected);return}
  const ends=arcs.filter(a=>a.r.to===sq);if(ends.length===1){userPlay(ends[0].r.san);return}
  selected=null;showTargets(null)}
 cv.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){camT.az-=.2}else if(e.key==='ArrowRight'){camT.az+=.2}else if(e.key==='Backspace'){$('undo').click()}});
@@ -2317,15 +2322,15 @@ function shootBoard(w,h){ // render the scene once at a fixed size, straight on,
  const pr=R.getPixelRatio(),nf=[S.fog.near,S.fog.far],c2=new T.PerspectiveCamera(30,w/h,.1,100),pol=.74,r=19.3,az=flipped?Math.PI:0,look=new T.Vector3(0,-.2,.35);
  c2.position.set(Math.sin(az)*Math.sin(pol)*r,Math.cos(pol)*r,Math.cos(az)*Math.sin(pol)*r).add(look);c2.lookAt(look);
  const out=document.createElement('canvas');out.width=w;out.height=h;
- try{R.setPixelRatio(1);R.setSize(w,h,false);S.fog.near=r+3;S.fog.far=r+24;markGroup.visible=lastGroup.visible=false;
+ try{R.setPixelRatio(1);R.setSize(w,h,false);S.fog.near=r+3;S.fog.far=r+24;markGroup.visible=lastGroup.visible=false;rack.forEach(p=>p.visible=!mob);R.shadowMap.needsUpdate=true;
   for(const a of arcs){a.m.geometry.setDrawRange(0,a.full);a.ring.material.opacity=a.top?.9:.45}
   R.render(S,c2);out.getContext('2d').drawImage(cv,0,0,w,h)}
- finally{markGroup.visible=lastGroup.visible=true;S.fog.near=nf[0];S.fog.far=nf[1];R.setPixelRatio(pr);fit();R.render(S,cam)}
+ finally{markGroup.visible=lastGroup.visible=true;rack.forEach(p=>p.visible=true);R.shadowMap.needsUpdate=true;S.fog.near=nf[0];S.fog.far=nf[1];R.setPixelRatio(pr);fit();R.render(S,cam)}
  return out}
-function postcardFacts(){const h=game.history(),id=posId(game),n=nameOf(id>=0?id:lastKnown);
+function postcardFacts(){const h=game.history(),id=posId(game),n=passed();
  const name=h.length===0?'The starting position':(n?n.name:'Uncharted');
  const line=h.length?h.map((s,i)=>i%2?s:`${i/2+1}. ${s}`).join(' '):'No moves yet';
- const where=id<0?'Off the map, last seen on':'You are on';
+ const where=id<0?'Last named opening':'You are in';
  return {name,line,where,eco:n&&h.length?n.eco:'',ahead:id>=0?ahead(id):0,off:id<0}}
 async function makePostcard(){const W=1200,H=1500,BH=930,f=postcardFacts();
  try{await Promise.all(['italic 500 60px Newsreader','italic 400 30px Newsreader','500 26px "Instrument Sans"','600 26px "Instrument Sans"'].map(s=>document.fonts.load(s)))}catch(e){}
@@ -2358,7 +2363,7 @@ async function makePostcard(){const W=1200,H=1500,BH=930,f=postcardFacts();
  return {canvas:c,facts:f}}
 let pcLast=null,pcFrom=null;
 const pcSay=t=>{$('pcHow').textContent=t};
-const pcCaption=f=>f.name==='The starting position'?`Every chess game starts on a mapped road. Found on Opening Atlas.`:`${f.off?'I left the map after the':'I am on the'} ${f.name}${f.eco?` (${f.eco})`:''}: ${f.line}. Found on Opening Atlas.`;
+const pcCaption=f=>f.name==='The starting position'?`Every chess opening has a name. Found on Opening Atlas.`:`${f.off?'I went past the':'I am in the'} ${f.name}${f.eco?` (${f.eco})`:''}: ${f.line}. Found on Opening Atlas.`;
 $('post').onclick=async()=>{if(busy||queue.length)return;pcFrom=document.activeElement;
  try{pcLast=await makePostcard();$('pcImg').src=pcLast.canvas.toDataURL('image/jpeg',.92);$('pcImg').alt=`Postcard: a chessboard after ${pcLast.facts.line}, titled ${pcLast.facts.name}, from Opening Atlas.`}
  catch(e){pcLast=null;$('pcImg').removeAttribute('src');$('pcImg').alt='';pcSay('The postcard could not be drawn on this device. A screenshot of the board works instead.');$('pcCopy').hidden=true;$('pcCap').hidden=true;$('pc').hidden=false;$('pcClose').focus();return}
@@ -2388,8 +2393,22 @@ let G={v:1,mode:'explore',explore:'',cpu:null,games:{},last:null,name:'',hints:t
 let mode='explore',pane='explore',M=null,note='',resignArmed=false;
 let replaying=false; // true while the friend's last move is about to be shown
 const keep=()=>{if(mode==='explore')G.explore=mvStr();else if(M&&!replaying)M.mv=mvStr()};
-function save(){keep();G.mode=mode;
- try{localStorage.setItem(KEY,JSON.stringify(G))}catch(e){}}
+/* Each link opens a new tab, so several may be alive. The newer copy of a game always wins. */
+let seenRaw=null;
+function catchUp(){let s=null;try{const raw=localStorage.getItem(KEY);if(raw===seenRaw)return false;seenRaw=raw;s=JSON.parse(raw||'null')}catch(e){}
+ if(!s||s.v!==1)return false;let mine=false;G.gone={...(s.gone||{}),...(G.gone||{})};
+ for(const id in s.games||{}){const a=s.games[id],b=G.games[id];if(G.gone[id])continue;if(!b)G.games[id]=a;else if((a.t||0)>(b.t||0)){Object.assign(b,a);if(b===M)mine=true}}
+ for(const id in G.gone)delete G.games[id];
+ if(s.cpu&&(!G.cpu||(s.cpu.t||0)>(G.cpu.t||0))){if(M&&M===G.cpu){G.cpu=M=s.cpu;mine=true}else G.cpu=s.cpu}
+ if(s.name&&!G.name)G.name=s.name;return mine}
+function reshow(){if(!M)return;const r=M,m=mode;M=null;note='';enter(m,r)}
+function refreshFromOtherTab(){if(catchUp())reshow();else if(!$('lobby').hidden)drawLobby()}
+addEventListener('storage',e=>{if(e.key===KEY)refreshFromOtherTab()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshFromOtherTab()});
+function save(){keep();catchUpQuiet();G.mode=mode;
+ try{seenRaw=JSON.stringify(G);localStorage.setItem(KEY,seenRaw)}catch(e){}}
+/* before writing, take in games this tab is not showing */
+function catchUpQuiet(){if(catchUp())setTimeout(reshow)}
 
 /* ---------- the computer player: a small alpha-beta chess engine, run in a worker ---------- */
 function makeEngine(){
@@ -2543,7 +2562,7 @@ const resigned=()=>M&&M.res?M.res[1]:null;
 const over=()=>!!resigned()||game.game_over();
 function mayMove(){if(pane!=='explore'&&mode==='explore')return false;if(mode==='explore')return true;return !over()&&game.turn()===M.me&&!(mode==='friend'&&M.unsent)}
 const hintsOn=()=>mode==='explore'?pane==='explore':G.hints&&mayMove();
-function userPlay(m){if(!busy&&mayMove()){note='';play(m)}}
+function userPlay(m){if(!busy&&!queue.length&&mayMove()){note='';play(m)}}
 
 /* ---- the computer ---- */
 let worker=null,thinking=0,mainEngine=null;
@@ -2554,7 +2573,7 @@ function askEngine(q){return new Promise((res,rej)=>{
   worker.onmessage=e=>res(e.data);worker.onerror=e=>{e.preventDefault();worker=null;here()};worker.postMessage(q)}catch(e){worker=null;here()}})}
 function think(){if(thinking)return;const my=thinking=performance.now()||1,t0=Date.now();
  const book=roadsHere().map(r=>({u:r.from+r.to,w:r.count}));
- askEngine({moves:log.map(x=>x.u),level:M.level,book}).then(r=>{setTimeout(()=>{if(thinking!==my)return;thinking=0;if(r&&mode==='cpu'&&!over()&&game.turn()!==M.me){M.book=!!r.book;play({from:r.u.slice(0,2),to:r.u.slice(2,4),promotion:r.u[4]})}},Math.max(0,(RM?100:650)-(Date.now()-t0)))})}
+ askEngine({moves:log.map(x=>x.u),level:M.level,book}).then(r=>{setTimeout(()=>{if(thinking!==my)return;thinking=0;if(r&&mode==='cpu'&&!over()&&game.turn()!==M.me){M.book=!!r.book;play({from:r.u.slice(0,2),to:r.u.slice(2,4),promotion:r.u[4]})}},Math.max(0,(RM?100:650)-(Date.now()-t0)))},()=>{if(thinking!==my)return;thinking=0;const ms=rules.moves(),u=ms[Math.random()*ms.length|0];if(u&&mode==='cpu')play({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]})})}
 
 /* ---- links ---- */
 const enc=s=>[...new TextEncoder().encode(s)].map(b=>{const c=String.fromCharCode(b);return /[A-Za-y0-9]/.test(c)?c:'z'+b.toString(16).toUpperCase().padStart(2,'0')}).join('');
@@ -2565,7 +2584,7 @@ function unpack(h){const N='n((?:[A-Za-y0-9]|z[0-9A-F]{2})*)',m=new RegExp(`^(g1
  if(!m||sum(m[1])!==m[7]||m[5].length>1200||!validMoves(m[5]))return null;return {id:m[2],names:{w:dec(m[3]),b:dec(m[4])},mv:m[5],res:m[6]||''}}
 const home=()=>EMBED||location.protocol==='file:'?HOME_URL:location.href.split('#')[0];
 const gameLink=()=>home()+'#'+pack(M);
-function gameText(){const n=log.length,l=log[n-1],id=posId(game),nm=n&&nameOf(id>=0?id:lastKnown),you=other(M.me);
+function gameText(){const n=log.length,l=log[n-1],id=posId(game),nm=passed(),you=other(M.me);
  if(M.res)return resigned()===M.me?'I resign, good game. Here is the final board:':'You resigned. Here is the final board:';
  if(!n||l.color!==M.me)return `Fancy a game of chess? You are ${SIDE[you]} and it is your move. Tap to play, no app needed:`;
  const mv=`${Math.ceil(n/2)}${n%2?'.':'...'} ${l.san}`;
@@ -2577,10 +2596,11 @@ function openLink(h){const g=unpack(h);if(!g){pane='friend';if(mode!=='explore')
  if(!r){const me=g.res?other(g.res[1]):turnOf(g.mv);r=G.games[g.id]={id:g.id,me,names:g.names,mv:g.mv,res:g.res,unsent:false};note=''}
  else{const you=other(r.me);if(g.names[you])r.names[you]=g.names[you];
   if(r.mv===g.mv){if(g.res&&!r.res){r.res=g.res;r.unsent=false}live=!r.unsent&&turnOf(r.mv)===r.me}
+  else if(r.mv.startsWith(g.mv)&&g.res&&!r.res){live=false;r.res=g.res;r.unsent=false;note=''}
   else if(r.mv.startsWith(g.mv)){live=false;note=r.seen===g.mv?'':'That was an earlier link. This is where the game stands now.'}
-  else if(g.mv.startsWith(r.mv)||turnOf(g.mv)===r.me){note=g.mv.startsWith(r.mv)?'':'This link changes an earlier move in the game.';r.mv=g.mv;r.res=g.res;r.unsent=false}
+  else if(!r.res&&(g.mv.startsWith(r.mv)||turnOf(g.mv)===r.me)){note=g.mv.startsWith(r.mv)?'':'This link changes an earlier move in the game.';r.mv=g.mv;r.res=g.res;r.unsent=false}
   else live=false}
- if(!r.names[r.me]&&G.name)r.names[r.me]=G.name;
+ delete (G.gone||{})[g.id];if(!r.names[r.me]&&G.name)r.names[r.me]=G.name;
  r.seen=g.mv;r.t=Date.now();enter('friend',r,live);return true}
 const dropHash=()=>{if(location.hash.startsWith('#g1-'))try{history.replaceState(null,'',location.pathname+location.search)}catch(e){try{location.hash=''}catch(_){}}};
 addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h.startsWith('g1-')){save();openLink(h)}});
@@ -2590,9 +2610,9 @@ function enter(m,rec,live){if(M!==rec)keep();mode=pane=m;M=rec;resignArmed=false
 function goExplore(mv){if(mode!=='explore'){keep();mode='explore';M=null;resignArmed=false}else if(mv===undefined)return;if(mv!==undefined)G.explore=mv;loadGame(G.explore)}
 function openSetup(t){pane=t;goExplore();
  $('suH').textContent=t==='cpu'?'Play the computer':'Play a friend';
- $('suP').textContent=note&&t==='friend'?note:t==='cpu'?'It follows the atlas through the opening, then thinks for itself.':'You move, then send the game in any chat: WhatsApp, iMessage, Snapchat. They tap the link, reply with a move and send it back.';
+ $('suP').textContent=note&&t==='friend'?note:t==='cpu'?'It plays known openings, then thinks for itself.':'You move, then send the game in any chat: WhatsApp, iMessage, Snapchat. They tap the link, reply with a move and send it back.';
  $('suLevel').hidden=t!=='cpu';$('suName').hidden=t!=='friend';$('begin').textContent=t==='cpu'?'Start game':'Start game with a friend';
- const nm=nameOf(posId(game)>=0?posId(game):lastKnown),sel=$('from');sel.innerHTML='';
+ const nm=passed(),sel=$('from');sel.innerHTML='';
  const opt=(v,l)=>{const o=document.createElement('option');o.value=v;o.textContent=l;sel.appendChild(o)};opt('','A fresh board');
  if(log.length&&!game.game_over())opt('here',`Where you are now: ${nm?nm.name:'move '+log.length}`);FAMOUS.forEach(([n],i)=>opt(String(i),n));
  $('myName').value=G.name;drawPicks();drawLobby();openSheet('play');
@@ -2604,7 +2624,7 @@ function drawLobby(){const gs=Object.values(G.games).sort((a,b)=>(b.t||0)-(a.t||
  for(const g of gs.slice(0,20)){const li=document.createElement('li'),b=document.createElement('button'),x=document.createElement('button'),n=document.createElement('span'),s=document.createElement('span');b.type=x.type='button';
   n.className='gn';n.textContent=g.names[other(g.me)]?'Against '+friendName(g):'Against a friend';const done=finished(g),mine=turnOf(g.mv)===g.me;s.className='gs'+(!done&&(mine||g.unsent)?' go':'');
   s.textContent=done?(g.unsent?'Finished, not sent yet':'Finished'):g.unsent?'Your move is not sent yet':mine?'Your move':`Waiting for ${friendName(g)}`;b.append(n,s);b.onclick=()=>{note='';enter('friend',g)};
-  x.className='gx';x.textContent='×';x.setAttribute('aria-label',`Remove the game against ${friendName(g)}`);x.onclick=()=>{if(x.dataset.sure){delete G.games[g.id];if(G.last===g.id)G.last=null;drawLobby();save()}else{x.dataset.sure=1;s.className='gs go';s.textContent='Tap × again to remove it from this device'}};
+  x.className='gx';x.textContent='×';x.setAttribute('aria-label',`Remove the game against ${friendName(g)}`);x.onclick=()=>{if(x.dataset.sure){delete G.games[g.id];(G.gone=G.gone||{})[g.id]=1;if(G.last===g.id)G.last=null;drawLobby();save()}else{x.dataset.sure=1;s.className='gs go';s.textContent='Tap × again to remove it from this device'}};
   li.append(b,x);ul.appendChild(li)}}
 for(const b of $('modes').children)b.onclick=()=>{const t=b.dataset.tab;if(t===pane&&!(t==='friend'&&mode==='friend'))return;note='';dropHash();save();
  if(t==='explore'){tuck();pane='explore';if(mode==='explore')refresh();else goExplore()}
@@ -2618,7 +2638,7 @@ $('myName2').oninput=e=>{G.name=cleanName(e.target.value);if(M&&mode==='friend')
 $('suBack').onclick=()=>enter('cpu',G.cpu);
 $('begin').onclick=()=>{const f=$('from').value,me=G.side==='r'?(Math.random()<.5?'w':'b'):G.side;let mv='';note='';
  if(f==='here')mv=mvStr();else if(f!=='')mv=fromSans(FAMOUS[+f][1].split(' '));
- if(pane==='cpu')enter('cpu',{me,level:G.level,mv,res:''});
+ if(pane==='cpu')enter('cpu',{me,level:G.level,mv,res:'',t:Date.now()});
  else{const id=Array.from({length:6},()=>'abcdefghijkmnpqrstuvwxyz23456789'[Math.random()*32|0]).join(''),names={w:'',b:''};names[me]=G.name;
   G.games[id]={id,me,names,mv,res:'',unsent:turnOf(mv)!==me,start:plies(mv),t:Date.now()};enter('friend',G.games[id])}};
 
@@ -2628,7 +2648,7 @@ function drawMode(){const playing=mode!=='explore',set=!playing&&pane!=='explore
  document.body.classList.toggle('play',playing);for(const b of $('modes').children)b.setAttribute('aria-pressed',b.dataset.tab===pane);
  $('setup').hidden=!set;$('match').hidden=!playing;$('hintRow').hidden=!playing||end;$('hints').checked=G.hints;
  for(const id of ['famousH','famous'])$(id).hidden=playing||set;
- $('wander').textContent=playing?(resignArmed?'Tap to resign':'Resign'):'Wander';$('reset').textContent=mode==='cpu'?'New game':mode==='friend'?'Games':'Restart';
+ $('wander').textContent=playing?(resignArmed?'Tap to resign':'Resign'):'Random move';$('reset').textContent=mode==='cpu'?'New game':mode==='friend'?'Games':'Restart';
  const mineLast=mode==='friend'&&M.unsent&&!M.res&&log.length>(M.start||0)&&log[log.length-1].color===M.me;$('undo').hidden=mode==='friend'&&!mineLast;$('undo').textContent=mode==='friend'?'Take back':'Undo';
  $('undo').disabled=mode==='friend'?!mineLast:set||(mode==='cpu'?!log.some(x=>x.color===M.me)&&!M.res:!log.length);$('wander').disabled=set||end;$('reset').disabled=set;
  $('sub').textContent=!playing?SUB:mode==='cpu'?`You are ${SIDE[M.me]}. The computer is playing at ${cap1(M.level)}.`:`You are ${SIDE[M.me]}, playing ${M.names[other(M.me)]||'a friend'}.`;
@@ -2636,7 +2656,7 @@ function drawMode(){const playing=mode!=='explore',set=!playing&&pane!=='explore
  const mine=game.turn()===M.me,l=log[log.length-1],foe=mode==='cpu'?'The computer':friendName(M),Foe=cap1(foe);let h,p='';
  const won=resigned()?resigned()!==M.me:game.in_checkmate()?!mine:null;
  if(end){h=won===null?'A draw':won?'You win':`${Foe} wins`;p=resigned()?(won?`${Foe} resigned.`:'You resigned.'):won!==null?`Checkmate on move ${Math.ceil(log.length/2)}.`:game.in_stalemate()?'Stalemate: no legal move left, and no check.':game.insufficient_material()?'Neither side has enough pieces left to mate.':game.in_threefold_repetition()?'The same position came up three times.':'Fifty moves without a capture or a pawn move.'}
- else if(mode==='cpu'){h=mine?(game.in_check()?'You are in check':'Your move'):'The computer is thinking';p=mine?(l&&l.color!==M.me?`It played ${l.san}${M.book&&posId(game)>=0?', straight from the atlas.':'.'}`:'Tap a piece, then a square.'):`Playing at ${cap1(M.level)}.`}
+ else if(mode==='cpu'){h=mine?(game.in_check()?'You are in check':'Your move'):'The computer is thinking';p=mine?(l&&l.color!==M.me?`It played ${l.san}${M.book&&posId(game)>=0?', a known opening move.':'.'}`:'Tap a piece, then a square.'):`Playing at ${cap1(M.level)}.`}
  else if(M.unsent){h=l&&l.color===M.me?`You played ${l.san}`:'Invite your friend';p=l&&l.color===M.me?`Now send it to ${foe}.`:`${Foe} has the first move. Send the board over.`}
  else if(mine){h=game.in_check()?'You are in check':'Your move';p=l?`${Foe} played ${l.san}.`:'Make the first move, then send it.'}
  else{h=`Waiting for ${foe}`;p='Tap their link when it comes back to this chat.'}
@@ -2644,7 +2664,7 @@ function drawMode(){const playing=mode!=='explore',set=!playing&&pane!=='explore
  if(note)p=note+' '+p;
  $('mH').textContent=h;$('mP').textContent=p;
  const send=mode==='friend'&&!!M.unsent;$('send').hidden=!send;$('who').hidden=!(mode==='friend'&&(send||mine)&&!end&&(!M.names[M.me]||document.activeElement===$('myName2')));if(document.activeElement!==$('myName2'))$('myName2').value=M.names&&M.names[M.me]||'';
- if(send){$('share').hidden=EMBED||!navigator.share;$('toWa').classList.toggle('pri',$('share').hidden);$('share').textContent=end?'Send the result':l&&l.color===M.me?'Send my move':'Send the invitation';$('sendP').textContent=$('share').hidden?'For Snapchat, copy the link and paste it into the chat.':'The first button opens your share menu, Snapchat included.';drawSend()}
+ if(send){$('share').hidden=EMBED||!navigator.share;$('toWa').classList.toggle('pri',$('share').hidden);$('share').textContent=end?'Send the result':l&&l.color===M.me?'Send my move':'Send the invitation';$('toSms').hidden=/Windows|CrOS/.test(navigator.userAgent);$('sendP').textContent=$('share').hidden?'For Snapchat, copy the link and paste it into the chat.':'The first button opens your share menu, Snapchat included.';drawSend()}
  $('takeback').hidden=!(send&&!M.res&&l&&l.color===M.me&&log.length>(M.start||0));$('resend').hidden=!(mode==='friend'&&!send&&!mine&&!end||mode==='friend'&&!send&&end&&(l&&l.color===M.me||resigned()===M.me));
  $('again').hidden=!end||send;$('again').textContent=mode==='cpu'?'Play again':'Rematch, colours swapped';$('study').hidden=!end}
 const sent=()=>{if(!M||mode!=='friend')return;tuck();M.unsent=false;M.t=Date.now();note='';drawMode();drawBar([]);save()};
@@ -2653,14 +2673,14 @@ $('toWa').addEventListener('click',()=>setTimeout(sent,400));$('toSms').addEvent
 $('toCopy').onclick=()=>{const u=gameLink(),bad=()=>{$('sendP').textContent='Copy this link: '+u;$('sendP').style.overflowWrap='anywhere'};
  try{navigator.clipboard.writeText(u).then(()=>{sent();note='Link copied. Paste it into the chat.';drawMode();drawBar([])},bad)}catch(e){bad()}};
 $('resend').onclick=()=>{M.unsent=true;note='';drawMode();drawBar([]);save()};
-$('takeback').onclick=()=>{if(busy)return;uncommit();M.unsent=false;M.start=M.start||0;loadGame(mvStr())};
-$('again').onclick=()=>{note='';if(mode==='cpu')enter('cpu',{me:M.me,level:M.level,mv:'',res:''});else{const o=M;G.side=other(o.me);const id=Array.from({length:6},()=>'abcdefghijkmnpqrstuvwxyz23456789'[Math.random()*32|0]).join('');G.games[id]={id,me:other(o.me),names:{w:o.names.b,b:o.names.w},mv:'',res:'',unsent:other(o.me)!=='w',start:0,t:Date.now()};enter('friend',G.games[id])}};
+$('takeback').onclick=()=>{if(busy)return;uncommit();M.unsent=false;M.start=M.start||0;M.t=Date.now();loadGame(mvStr())};
+$('again').onclick=()=>{note='';if(mode==='cpu')enter('cpu',{me:M.me,level:M.level,mv:'',res:'',t:Date.now()});else{const o=M;G.side=other(o.me);const id=Array.from({length:6},()=>'abcdefghijkmnpqrstuvwxyz23456789'[Math.random()*32|0]).join('');G.games[id]={id,me:other(o.me),names:{w:o.names.b,b:o.names.w},mv:'',res:'',unsent:other(o.me)!=='w',start:0,t:Date.now()};enter('friend',G.games[id])}};
 $('study').onclick=()=>{tuck();const mv=mvStr();note='';dropHash();pane='explore';goExplore(mv)};
 $('hints').onchange=e=>{G.hints=e.target.checked;refresh()};
 function resign(){if(!resignArmed){resignArmed=true;drawMode();setTimeout(()=>{if(resignArmed){resignArmed=false;drawMode()}},6000);return}
- resignArmed=false;tuck();stopThinking();M.res='r'+M.me;if(mode==='friend')M.unsent=true;note='';refresh()}
+ resignArmed=false;tuck();stopThinking();M.res='r'+M.me;M.t=Date.now();if(mode==='friend')M.unsent=true;note='';refresh()}
 /* called from refresh after a move has landed */
-function afterMove(){keep();const l=log[log.length-1];if(mode==='friend'&&landed&&!M.res&&l&&l.color===M.me)M.unsent=true;
+function afterMove(){keep();const l=log[log.length-1];if(landed&&M)M.t=Date.now();if(mode==='friend'&&landed&&!M.res&&l&&l.color===M.me)M.unsent=true;
  landed=false;if(M&&!replaying)M.done=over();drawMode();if(mode==='cpu'&&!over()&&game.turn()!==M.me)think()}
 let landed=false;
 
@@ -2678,15 +2698,15 @@ const tuck=()=>{if(sheet&&slim.matches)openSheet(null)}; // on a phone, give the
 for(const b of document.querySelectorAll('[data-sheet]'))b.onclick=()=>openSheet(sheet===b.dataset.sheet?null:b.dataset.sheet);
 $('card').addEventListener('keydown',e=>{if(e.key==='Escape'&&sheet){const b=document.querySelector(`[data-sheet=${sheet}]`);openSheet(null);b.focus()}});
 let act=null;
-function drawBar(roads){const h=log.length,id=posId(game),n=h?nameOf(id>=0?id:lastKnown):null,nm=h?(n?n.name:'Uncharted'):'The starting position',a=$('act');let t=nm,s,label='';act=null;
- if(mode==='explore'){s=game.game_over()?(game.in_checkmate()?`Checkmate, ${game.turn()==='w'?'Black':'White'} wins`:'A draw'):(id<0?'Off the map. ':'')+`${SIDE[game.turn()]} to play`;
-  if(pane==='explore'&&roads.length){label='Play '+roads[0].san;act=()=>userPlay(roads[0].san);a.title='The most mapped move from here'}}
+function drawBar(roads){const h=log.length,id=posId(game),n=passed(),nm=h?(n?n.name:'No named opening yet'):'The starting position',a=$('act');let t=nm,s,label='';act=null;
+ if(mode==='explore'){s=game.game_over()?(game.in_checkmate()?`Checkmate, ${game.turn()==='w'?'Black':'White'} wins`:'A draw'):(id<0?'Past the named openings. ':'')+`${SIDE[game.turn()]} to play`;
+  if(pane==='explore'&&roads.length){label='Play '+roads[0].san;act=()=>userPlay(roads[0].san);a.title='The move with the most named openings ahead'}}
  else{t=$('mH').textContent;s=$('mP').textContent+(h&&!note&&mayMove()?' '+nm+'.':'');a.title='';
   if(mode==='friend'&&M.unsent){label=over()?'Send result':h&&log[h-1].color===M.me?'Send':'Invite';
    act=()=>{if($('share').hidden||(!M.names[M.me]&&!askedName)){askedName=true;openSheet('play')}else $('share').onclick()}}
   else if(over()){label=mode==='cpu'?'Play again':'Rematch';act=()=>$('again').onclick()}}
  $('dkT').textContent=t;$('dkS').textContent=s;$('dkS').classList.toggle('long',!!note);a.hidden=!label;a.textContent=label;
- const off=mode!=='explore'&&!roads.length;$('later').hidden=!off;if(off)$('later').textContent=over()?'The game is finished. Look through it in Explore to see the roads you passed.':!G.hints?'Hints are off for this game.':!mayMove()?'The roads from here show when it is your turn.':'';
+ const off=mode!=='explore'&&!roads.length;$('later').hidden=!off;if(off)$('later').textContent=over()?'The game is finished. Open it in Explore to step back through it.':!G.hints?'Hints are off for this game.':!mayMove()?'Named moves show here when it is your turn.':'';
  $('exP').hidden=mode!=='explore'||pane!=='explore'}
 $('act').onclick=()=>{if(!busy&&act)act()};
 
@@ -2694,7 +2714,7 @@ $('act').onclick=()=>{if(!busy&&act)act()};
 function start(data){let kept=null;try{kept=data&&data.G||JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
  if(kept&&typeof kept==='object'&&kept.v===1)G={...G,...kept,games:kept.games&&typeof kept.games==='object'?kept.games:{}};
  const want=G.mode; // read it before the first draw saves over it
- const demo=data&&Array.isArray(data.moves)&&data.moves.length?data.moves:['e4','c5','Nf3'];
+ const demo=data&&Array.isArray(data.moves)&&data.moves.length?data.moves:[];
  if(data&&data.flipped)face('b');
  fit();loadGame(data&&data.G?G.explore:fromSans(demo));
  const h=location.hash.slice(1);
